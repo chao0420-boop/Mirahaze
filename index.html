@@ -1361,7 +1361,7 @@ function cityCollisions(sx,py,wx){
   // crumbling walls: need a speed boost (or flip-boost) to break through; otherwise jump over or crash
   for(var i=0;i<cwalls.length;i++){var w=cwalls[i];if(w.broken)continue;var g2=tY(w.x);if(Math.abs(w.x-wx)>w.w*0.5+6||board<g2-w.h)continue;
     var cols2=['#9c8070','#7e6458','#b89a86','#5e4a44'];
-    if(fast){w.broken=true;burstColours(w.x,g2-w.h*0.5,cols2,1.1);P.combo++;P.comboTimer=145;P.tricks+=150*P.combo;P.comboLines.push('Wall Smash');if(P.comboLines.length>6)P.comboLines.shift();chal('walls');addWing(15);showToast('Wall smash!');}
+    if(fast){w.broken=true;P.ffFlash=1;burstColours(w.x,g2-w.h*0.5,cols2,1.1);P.combo++;P.comboTimer=145;P.tricks+=150*P.combo;P.comboLines.push('Wall Smash');if(P.comboLines.length>6)P.comboLines.shift();chal('walls');addWing(15);showToast('Wall smash!');}
     else if(P.hasLotus||P.scarfLen>=UP.ffAt){w.broken=true;burstColours(w.x,g2-w.h*0.5,cols2,0.8);if(P.hasLotus){P.hasLotus=false;P.lotusTimer=0;}else P.scarfLen=Math.max(P.scarfLen-UP.ffCost,SCARF_MIN);showToast('Shielded!');}
     else if((P.step||0)<45||(P.reviveStep&&P.step-P.reviveStep<60)){w.broken=true;burstColours(w.x,g2-w.h*0.5,cols2,0.6);}
     else{P.dead=true;P.deathBy='wall';return true;}}
@@ -1403,6 +1403,33 @@ function waterStep(lk){
     if(!P.onGround){if(P.flipping){var pv=P.angle;P.angle-=FLIP_RATE;if(Math.floor(P.angle/(Math.PI*2))<Math.floor(pv/(Math.PI*2)))P.fullRots++;}else if(!P.flipAir)P.angle*=0.9;}
   }
 }
+// ---- speed force field: a glowing bow-shield in front of the rider whenever you're fast enough to smash rocks ----
+function ffOn(){return!!(P&&P.spd>=SMASH_SPD&&!P.inWater&&!P.dead&&!P.crash);}
+function smashRock(o){o.hit=true;rockBurst(o,1.15,'255,210,150');P.spd=Math.max(SMASH_SPD-0.6,P.spd*0.9);P.ffFlash=1;
+  P.comboLines.push('Smash');chal('smash');addWing(15);if(P.comboLines.length>6)P.comboLines.shift();P.tricks+=120*Math.max(1,P.combo);showToast('Smash!');}
+function drawForceField(){if(!P||P.dead||(P.crash&&!P.crash.fell)||typeof P.py!=='number')return;
+  var on=ffOn(),f=_fdt||1;P.ffK=(P.ffK||0)+((on?1:0)-(P.ffK||0))*(1-Math.pow(on?0.82:0.88,f)); // fades in and out, never pops
+  var fl=P.ffFlash||0;if(fl>0)P.ffFlash=Math.max(0,fl-0.05*f);
+  var k=P.ffK;if(k<0.02&&fl<=0.01)return;
+  if(on&&!window._ffHint){window._ffHint=1;showToast('Force field: smash through rocks');}
+  var sc=riderSc(),t=performance.now()*0.001,R=(28+5*fl)*sc*(0.9+0.1*k),a0=-1.5,a1=1.2,pv=(P._rig&&P._rig.pv)||0;
+  cx.save();cx.translate(P.screenX,P.py-pv);cx.rotate(P.angle);cx.translate(4*sc,pv-18*sc);
+  cx.globalCompositeOperation='lighter';
+  // the shield body: a crescent, thickest straight ahead, its tips tapering above the head and under the board's nose
+  var g=cx.createRadialGradient(-R*0.25,0,R*0.55,-R*0.1,0,R*1.08);g.addColorStop(0,'rgba(255,214,160,0)');g.addColorStop(0.7,'rgba(255,206,150,0.35)');g.addColorStop(1,'rgba(255,244,222,0.95)');
+  cx.globalAlpha=Math.min(1,0.42*k+0.5*fl);cx.fillStyle=g;cx.beginPath();cx.arc(0,0,R,a0,a1,false);cx.arc(-R*0.3,0,R*0.86,a1+0.08,a0-0.08,true);cx.closePath();cx.fill();
+  // the bright rim, with a soft halo, shimmering a little
+  var sh=0.85+0.15*Math.sin(t*23);cx.lineCap='round';
+  cx.globalAlpha=Math.min(1,(0.28*k+0.4*fl)*sh);cx.strokeStyle='rgba(255,214,160,1)';cx.lineWidth=5*sc;cx.beginPath();cx.arc(0,0,R,a0+0.05,a1-0.05,false);cx.stroke();
+  cx.globalAlpha=Math.min(1,(0.8*k+0.2*fl)*sh);cx.strokeStyle='rgba(255,248,232,1)';cx.lineWidth=1.5*sc;cx.beginPath();cx.arc(0,0,R,a0+0.05,a1-0.05,false);cx.stroke();
+  // energy running along the rim, bottom to top, as if the air is being pushed aside
+  cx.strokeStyle='rgba(255,255,245,1)';cx.lineWidth=2*sc;
+  for(var i=0;i<3;i++){var ph=(t*1.7+i/3)%1,am=a1-(a1-a0)*ph;cx.globalAlpha=k*Math.sin(ph*Math.PI)*0.9;cx.beginPath();cx.arc(0,0,R*1.01,am-0.22,am,false);cx.stroke();}
+  // sparks thrown off the front and swept back
+  cx.fillStyle='rgba(255,236,200,1)';
+  for(var j=0;j<7;j++){var u=(t*1.9+j*0.37)%1,aj=a0+0.15+(a1-a0-0.3)*((j*0.618)%1),rr=R*(1.02+0.25*u);
+    cx.globalAlpha=k*(1-u)*0.8;cx.beginPath();cx.arc(Math.cos(aj)*rr-u*16*sc,Math.sin(aj)*rr,(1.4-u*0.8)*sc,0,Math.PI*2);cx.fill();}
+  cx.restore();}
 // rider seen through the water: the part below the surface is faded, nothing else is drawn over the lake
 function drawSpeedFx(){
   if(!P||P.spd<SMASH_SPD-1||P.dead)return;var k=clamp((P.spd-(SMASH_SPD-1))/1.5,0,1),t=performance.now()*0.001;
@@ -1493,6 +1520,7 @@ function checkCollisions(){
       var now3=performance.now();if(o.bt&&now3-o.bt<450)continue; // just bounced off this one
       // rock body ≈ ellipse 15sz wide, 34sz tall from its base; board bottom sits ~10px under the physics point
       var shp=rockShape(o),RW=shp.hw*0.92,RH=shp.ht*0.94-2,board=py+10,hx=dx/RW;
+      if(ffOn()&&dx>-RW&&dx<RW+20*riderSc()&&board>o.y-RH-4&&py-40*riderSc()<o.y){smashRock(o);continue;} // the force field meets it first
       var touching=Math.abs(hx)<1&&board>o.y-RH*Math.sqrt(Math.max(0,1-hx*hx))-2&&board<o.y+4;
       if(touching){
         var hasShield=P.scarfLen>=UP.ffAt;
@@ -1506,9 +1534,7 @@ function checkCollisions(){
           for(var dp=0;dp<6;dp++)rockDust.push({wx:o.x+(Math.random()-0.5)*20,y:o.y-RH,vx:(Math.random()-0.5)*80,vy:-10-Math.random()*30,r0:5+Math.random()*6,t0:now3});
           playTone(330,0.22,0.12,'triangle');playTone(495,0.12,0.1,'triangle');buzz(10);showToast('Rock Bounce!');
         }
-        else if(P.spd>=SMASH_SPD){ // fast enough: smash straight through
-          o.hit=true;rockBurst(o,1.15,'255,210,150');P.spd=Math.max(SMASH_SPD-0.6,P.spd*0.9);
-          P.comboLines.push('Smash');chal('smash');addWing(15);if(P.comboLines.length>6)P.comboLines.shift();P.tricks+=120*Math.max(1,P.combo);showToast('Smash!');}
+        else if(P.spd>=SMASH_SPD){smashRock(o);} // fast enough: smash straight through
         else if(hasShield){o.hit=true;rockBurst(o,0.9,'120,225,255');P.scarfLen=Math.max(P.scarfLen-UP.ffCost,SCARF_MIN);playTone(440,0.2,0.12);showToast('Force field!');}
         else if(P.hasLotus){o.hit=true;rockBurst(o,1,'150,240,120');P.hasLotus=false;P.lotusTimer=0;showToast('Lotus saved you!');}
         else if(grace){o.hit=true;rockBurst(o,0.6);}
@@ -3896,7 +3922,7 @@ function frame(){
       var offT=P.grinding?-2:10;P.rOff=(P.rOff==null?offT:P.rOff+(offT-P.rOff)*(1-Math.pow(0.65,_fdt)));P.py+=P.rOff;
       camFollow();airZoom();drawSky();cx.save();cx.translate(0,camP*0.18);drawParallax();cx.restore();cx.save();cx.translate(0,camP+_wOff);zoomOn();REALW=W;if(camZ<1)W=Math.ceil(W/camZ)+8;if(shakeMag>0.2){var _st=performance.now()*0.001;cx.translate(Math.sin(_st*43)*shakeMag*0.3,Math.sin(_st*57+1.3)*shakeMag*0.5);shakeMag*=Math.pow(0.86,_fdt);}else shakeMag=0;
       drawRideWalls();drawWorldObjects();drawGround();drawOases();drawCityObstacles2();drawRocks();drawCrevasses();drawVortexes();
-      drawRiderLayered();drawSubmerge(P.scrollX);drawRockBursts();drawParticles();drawCaveFore();W=REALW;cx.restore();drawAtmos();if(!P.dead)drawHUD();titleFollow();
+      drawRiderLayered();drawForceField();drawSubmerge(P.scrollX);drawRockBursts();drawParticles();drawCaveFore();W=REALW;cx.restore();drawAtmos();if(!P.dead)drawHUD();titleFollow();
       P.scrollX=real.sx;P.wx=real.wx;P.py=real.py;P.angle=real.a;P.screenX=real.scx;
     }
   }catch(e){W=window.innerWidth||W;console.error('Frame error:',e);}
