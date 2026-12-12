@@ -393,7 +393,7 @@ body.playing #toast::before,body.playing #toast::after{display:none!important}
 .score-box{margin:auto 0}
 @media (orientation:landscape) and (max-height:560px){#s-score{padding-top:calc(env(safe-area-inset-top) + 14px)!important;padding-bottom:calc(env(safe-area-inset-bottom) + 14px)!important}.score-box{gap:18px!important}.sc-stats{gap:8px!important}.sc-grid .sr{padding-top:7px!important;padding-bottom:7px!important}}
 /* home title scales with the screen height too, so it never runs into "tap to start" */
-#home-title{width:min(88vw,640px,92vh)!important}
+#home-title{width:min(90vw,780px,105vh)!important}
 @media (orientation:landscape) and (max-height:560px){#home-title{top:13%!important}#home-title .sm{margin-top:6px}#tap-hint{top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 18%)!important}}
 /* portrait: Mirahaze is a landscape game, so ask to turn the device */
 #rotate-ask{position:fixed;inset:0;z-index:150;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;text-align:center;background:rgba(14,6,24,.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font-size:17px;font-weight:600;padding:24px}
@@ -440,7 +440,7 @@ body.playing #toast::before,body.playing #toast::after{display:none!important}
 <canvas id="c"></canvas>
 <div class="scr" id="s-home">
   <div id="home-title">
-    <svg id="logo" viewBox="-14 -22 788 182" role="img" aria-label="Mirahaze" xmlns="http://www.w3.org/2000/svg">
+    <svg id="logo" viewBox="56 -22 650 182" role="img" aria-label="Mirahaze" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="lgGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#ffe6cc"/><stop offset="1" stop-color="#ffbf9a"/></linearGradient>
         <radialGradient id="sunGrad"><stop offset="0" stop-color="#fff6dc"/><stop offset=".7" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff9e6a"/></radialGradient>
@@ -459,7 +459,7 @@ body.playing #toast::before,body.playing #toast::after{display:none!important}
       <!-- a sun rises inside the first A; a crescent moon dots the i -->
       <circle class="lg-orb" cx="319" cy="48" r="9" fill="url(#sunGrad)" filter="url(#lgGlow)"/>
       <path class="lg-orb" style="animation-delay:1.45s" d="M176 0 A10 10 0 1 0 176 18 A7.5 7.5 0 1 1 176 0 Z" fill="#fff4e2" filter="url(#lgGlow)"/>
-      <path class="lg-dune" pathLength="1" d="M-10 136 C190 116 380 140 471 128 S646 120 770 126" fill="none" stroke="#ffe2c8" stroke-width="1.6" stroke-linecap="round"/>
+      <path class="lg-dune" pathLength="1" d="M54 136 C210 118 380 138 471 128 S640 121 708 126" fill="none" stroke="#ffe2c8" stroke-width="1.6" stroke-linecap="round"/>
       <g class="lg-rider" transform="translate(471 113) rotate(-8)">
         <path d="M-9 8 L9 8 L11 6" stroke="#fff3e2" stroke-width="2" fill="none" stroke-linecap="round"/>
         <path d="M-3 7 L-1 1 L0 -5 M3 7 L4 1 L1 -5 M0 -5 L2 -12 M1 -10 L-6 -7 M2 -10 L8 -11" stroke="#fff3e2" stroke-width="1.8" fill="none" stroke-linecap="round"/>
